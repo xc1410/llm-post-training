@@ -47,8 +47,11 @@ def clean_answer(answer_text):
 
 
 def build_example(tokenizer, question, response):
-    """手敲 D16：返回一条 SFT 样本的 input_ids 和 labels，提示词标签用 -100。"""
-    raise NotImplementedError("D16: build_example")
+    prompt_ids=tokenizer(build_prompt(tokenizer,question))["input_ids"]
+    response_ids=tokenizer(response+"<|im_end|>")["input_ids"]
+    labels=[-100]*len(prompt_ids)+response_ids
+    input_ids=prompt_ids+response_ids
+    return input_ids,labels
 
 
 def collate(examples, pad_id=151643):
