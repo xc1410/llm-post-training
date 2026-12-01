@@ -6,13 +6,24 @@
 
 ## 对照表（GSM8K test 1319 题，贪心解码）
 
-| 模型 | 准确率 | 平均回答长度 | 说明 |
-|---|---|---|---|
-| Qwen2.5-0.5B（Base） | 待测 | | 起点 |
-| + SFT（LoRA） | 待测 | | |
-| + DPO | 待测 | | |
-| + GRPO | 待测 | | |
-| Qwen2.5-0.5B-Instruct | 待测 | | 官方后训练版，作参照 |
+| 模型 | 精度 | 准确率 | 平均回答长度（token） | 写满 512 token（题） | 耗时（秒） | 说明 |
+|---|---|---|---|---|---|---|
+| Qwen2.5-0.5B（Base） | fp32 | 433/1319（32.83%） | 326.116 | 417 | 414.69 | 起点 |
+| + SFT（LoRA） | | 待测 | | | | |
+| + DPO | | 待测 | | | | |
+| + GRPO | | 待测 | | | | |
+| Qwen2.5-0.5B-Instruct | fp32 | 648/1319（49.13%） | 310.666 | 66 | 410.41 | 官方后训练版，作参照 |
+
+两次均为左填充、每批 64 题、贪心生成，上限 512 个新 token。耗时从首批生成前计到末批评分后，模型加载单独完成。
+
+复现命令（服务器仓库根目录）
+
+```bash
+CUDA_VISIBLE_DEVICES=5 python -u 02_eval_gsm8k.py /data/xc26/models/Qwen2.5-0.5B-Instruct outputs/instruct_a1201_1319.jsonl 1319 --dtype fp32 --batch-size 64
+CUDA_VISIBLE_DEVICES=6 python -u 02_eval_gsm8k.py /data/xc26/models/Qwen2.5-0.5B outputs/base_a1201_1319.jsonl 1319 --dtype fp32 --batch-size 64
+```
+
+运行日志为 `logs/instruct_a1201_1319.log` 和 `logs/base_a1201_1319.log`。逐题输出见命令中的 JSONL 路径。
 
 ## 环境
 
