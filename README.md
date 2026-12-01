@@ -25,6 +25,32 @@ CUDA_VISIBLE_DEVICES=6 python -u 02_eval_gsm8k.py /data/xc26/models/Qwen2.5-0.5B
 
 运行日志为 `logs/instruct_a1201_1319.log` 和 `logs/base_a1201_1319.log`。逐题输出见命令中的 JSONL 路径。
 
+## 一条真实的 SFT 训练样本
+
+下面是 `data/gsm8k_train.jsonl` 第 1 题经 0.5B Base 分词器解码得到的完整样本。下标从 0 起。
+
+```text
+<|im_start|>system
+You are a helpful assistant.<|im_end|>
+<|im_start|>user
+Natalia sold clips to 48 of her friends in April, and then she sold half as many clips in May. How many clips did Natalia sell altogether in April and May?
+Please reason step by step, and put your final answer within \boxed{}.<|im_end|>
+<|im_start|>assistant
+Natalia sold 48/2 = 24 clips in May.
+Natalia sold 48+24 = 72 clips altogether in April and May.
+The final answer is \boxed{72}.<|im_end|>
+```
+
+| token 位置 | 内容 | 训练标签 |
+|---|---|---|
+| 0–72 | 系统消息、用户题目与要求、助手开头及其换行 | 73 个 `-100`，供模型阅读，计算 loss 时忽略这些标签 |
+| 73–120 | 助手解答，从 Natalia 的第一个 token 开始 | 48 个真实 token 编号，参与 loss |
+| 121 | 助手结束标记 `<\|im_end\|>` | 编号 `151645`，参与 loss |
+
+首个回答目标在位置 73，由位置 72 的 logits 预测。前两条样本合批时，长度分别为 122 和 114；第二条右侧补 8 位，补位的 `input_ids` 为 151643、`attention_mask` 为 0、`labels` 为 -100。
+
+用 `python check_sft_data.py` 核对该批次，两条样本各有 49 个有效目标。错开一位的交叉熵为 1.1764649153，模型自带 loss 为 1.1764647961，绝对差约 1.19 × 10⁻⁷。
+
 ## 环境
 
 - 1 × RTX 3090；Python 3.10.22，torch 2.14.1+cu130，transformers 5.20.2
