@@ -8,11 +8,18 @@ class LoRALinear(nn.Module):
 
     def __init__(self, base, r=8, alpha=16):
         """保留 base，初始化 A、B 和缩放系数。"""
-        raise NotImplementedError("D17: LoRALinear.__init__")
+        super().__init__()
+        self.base = base
+        self.lora_A = nn.Parameter(torch.zeros((r, base.in_features)))
+        self.lora_B = nn.Parameter(torch.zeros((base.out_features, r)))
+        nn.init.kaiming_uniform_(self.lora_A, a=5**0.5)
+        self.scale = alpha / r
 
     def forward(self, x_t):
         """返回原层与低秩分支的输出之和。"""
-        raise NotImplementedError("D17: LoRALinear.forward")
+        low_rank_t=x_t@self.lora_A.T
+        dela_t=low_rank_t@self.lora_B.T
+        return self.base(x_t)+dela_t*self.scale
 
 
 def add_lora(model, r=8, alpha=16):
